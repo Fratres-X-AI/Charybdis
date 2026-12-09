@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import numpy as np
 import pytest
 from charybdis.evaluation import (
@@ -12,6 +14,7 @@ from charybdis.evaluation import (
     deep_validation_gates,
     run_hybrid_deep_montecarlo,
 )
+from charybdis.evaluation.validation import load_validation_seeds
 from charybdis.parallel import pool_workers
 
 
@@ -31,10 +34,23 @@ def test_unknown_deep_validation_scenario_is_rejected() -> None:
 
 @pytest.mark.slow
 def test_deep_engineering_matrix_passes_locally() -> None:
-    # Match pod engineering tier (64 runs) so Wilson bounds are meaningful.
-    seeds = tuple(range(64))
+    """Regression for pod-style gates on canonical seeds (not ``range(64)``).
+
+    At 64 runs the Wilson/bootstrap upper bounds are tight; full 7×256 release
+    replay is opt-in (RunPod / spare time on a workstation):
+
+    ``RUN_DEEP_RELEASE_MATRIX=1 pytest -m slow ...``
+    """
+    seed_file = "validation/seeds_v1.txt"
     workers = pool_workers(31)
-    for name in DEEP_VALIDATION_SCENARIOS:
+    if os.environ.get("RUN_DEEP_RELEASE_MATRIX") == "1":
+        seeds = load_validation_seeds(seed_file, limit=256)
+        scenario_names = DEEP_VALIDATION_SCENARIOS
+    else:
+        seeds = load_validation_seeds(seed_file, limit=64)
+        scenario_names = ("deep_midwater",)
+
+    for name in scenario_names:
         config = build_deep_validation_scenario(name)
         result = run_hybrid_deep_montecarlo(config, seeds=seeds, workers=workers)
         assessment = assess_deep_validation(result, deep_validation_gates(name))

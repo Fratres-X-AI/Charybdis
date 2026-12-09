@@ -46,6 +46,19 @@ python -m pytest --timeout=120 --timeout-method=thread \
 coverage report --include="charybdis/hybrid/*" --fail-under=90
 ```
 
+Local optional slow check (not CI; uses canonical `validation/seeds_v1.txt`, not
+``range(64)``):
+
+```bash
+python -m pytest tests/test_hybrid_deep_validation.py -m slow -q
+```
+
+Full deep release-matrix replay on the pod seed file (256 runs × seven scenarios):
+
+```bash
+RUN_DEEP_RELEASE_MATRIX=1 python -m pytest tests/test_hybrid_deep_validation.py -m slow -q
+```
+
 The package job builds the wheel with:
 
 ```bash
